@@ -450,12 +450,24 @@ async function handleEventEditComponent(interaction) {
 	case 'eventEdit_modal': {
 		return handleEventEditModalComponent(interaction);
 	}
-	case 'eventEdit_done':
+	case 'eventEdit_done': {
+		const event = eventService.getEvent(eventId);
+
+		if (!event) {
+			return interaction.reply({
+				content: 'That event could not be found.',
+				flags: MessageFlags.Ephemeral,
+			});
+		}
+
+		await eventService.processEventEditNotification(event);
+
 		return interaction.update({
 			content: 'Event editing closed.',
 			embeds: [],
 			components: [],
 		});
+	}
 	default:
 		console.warn(`Unknown config component: ${interaction.customId}`);
 		return;

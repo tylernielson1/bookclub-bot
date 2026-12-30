@@ -87,7 +87,11 @@ class EventService {
 		if (!eventId) return;
 		this.eventManager.cancelEvent(eventId);
 
-		return this.eventManager.getEvent(eventId);
+		const event = this.eventManager.getEvent(eventId);
+
+		this.processEventCancellationNotification(event);
+
+		return event;
 	}
 
 	rsvp(eventId, userId) {
@@ -135,6 +139,28 @@ class EventService {
 		}
 	}
 
+	async processEventEditNotification(event) {
+		console.log('Sending event edit notification for event:', event.id);
+		const rsvps = this.eventManager.getEventRsvps(event.id);
+
+		const results = await Promise.allSettled(
+			rsvps.map(async (rsvp) => {
+				const user = await this.client.users.fetch(rsvp.userId);
+
+				return user.send({
+					content: '🔔 An Event you RSVP\'d for has been updated!',
+					...EventView.renderReminder(event),
+				});
+			}),
+		);
+
+		for (const result of results) {
+			if (result.status === 'rejected') {
+				console.error('Failed to send event reminder:', result.reason);
+			}
+		}
+	}
+
 	async processEventReminder(event) {
 		console.log('Processing event with id:', event.id);
 		const rsvps = this.eventManager.getEventRsvps(event.id);
@@ -157,6 +183,28 @@ class EventService {
 		}
 
 		this.eventManager.editEvent(event.id, { reminderSent: 1 });
+	}
+
+	async processEventCancellationNotification(event) {
+		console.log('Processing Cancellation Notice for event:', event.id);
+		const rsvps = this.eventManager.getEventRsvps(event.id);
+
+		const results = await Promise.allSettled(
+			rsvps.map(async (rsvp) => {
+				const user = await this.client.users.fetch(rsvp.userId);
+
+				return user.send({
+					content: '🔔 An Event you RSVP\'d for has been cancelled!',
+					...EventView.renderReminder(event),
+				});
+			}),
+		);
+
+		for (const result of results) {
+			if (result.status === 'rejected') {
+				console.error('Failed to send event reminder:', result.reason);
+			}
+		}
 	}
 
 	async checkForExpiration() {
