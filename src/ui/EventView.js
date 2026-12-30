@@ -70,7 +70,7 @@ class EventView {
 	}
 
 	buildReminderEmbed(event) {
-		return new EmbedBuilder()
+		const embed = new EmbedBuilder()
 			.setTitle(`🔔 ${event.name}`)
 			.addFields(
 				{
@@ -85,6 +85,17 @@ class EventView {
 					].join('\n'),
 				},
 			);
+
+		if (event.description) {
+			embed.addFields(
+				{
+					name: '💬 Description',
+					value: event.description,
+				},
+			);
+		}
+
+		return embed;
 	}
 
 	buildRsvpButtons(eventId) {
